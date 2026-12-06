@@ -2,6 +2,7 @@ from veritabani.baglanti import BaglantiYoneticisi
 from veritabani.tarot_depo import TarotDepo
 from veritabani.acilim_depo import AcilimDepo
 from veritabani.kozmik_depo import KozmikDepo
+from veritabani.kullanici_depo import KullaniciDepo
 
 
 class VeriTabani:
@@ -11,3 +12,4 @@ class VeriTabani:
         self.tarot = TarotDepo(self.baglanti)
         self.acilim = AcilimDepo(self.baglanti)
         self.kozmik = KozmikDepo(self.baglanti)
+        self.kullanici = KullaniciDepo(self.baglanti)
