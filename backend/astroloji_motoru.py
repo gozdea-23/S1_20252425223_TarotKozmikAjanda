@@ -6,7 +6,12 @@ BURCLAR = [
     "Koç", "Boğa", "İkizler", "Yengeç", "Aslan", "Başak",
     "Terazi", "Akrep", "Yay", "Oğlak", "Kova", "Balık",
 ]
-SU_BURCLARI = {"Yengeç", "Akrep", "Balık"}
+BURC_ELEMENTLERI = {
+    "Koç": "Ateş", "Aslan": "Ateş", "Yay": "Ateş",
+    "Boğa": "Toprak", "Başak": "Toprak", "Oğlak": "Toprak",
+    "İkizler": "Hava", "Terazi": "Hava", "Kova": "Hava",
+    "Yengeç": "Su", "Akrep": "Su", "Balık": "Su",
+}
 
 YORUNGE = {
     "Merkür": (0.387099, 0.205636, 0.000019, 7.00498, -0.00595, 252.25032, 149472.67411, 77.45780, 0.16048, 48.33077, -0.12534),
@@ -198,11 +203,15 @@ class AstrolojiMotoru:
         bulunanlar.sort(key=lambda x: x["sapma"])
         return bulunanlar
 
+    @staticmethod
+    def element_bul(burc):
+        return BURC_ELEMENTLERI.get(burc, "Toprak")
+
     @classmethod
     def gunluk_tarot_onerisi(cls, natal_harita=None):
-
         gok = cls.bugunun_gokyuzu()
         ay_burcu = gok["transitler"]["Ay"]["burc"]
+        ay_element = cls.element_bul(ay_burcu)
         ay_fazi = gok["ay_fazi"]
         retrolar = gok["retrolar"]
         acilar = cls.aci_analizi(gok["transitler"], natal_harita) if natal_harita else []
@@ -210,23 +219,35 @@ class AstrolojiMotoru:
         gerilimli = [a for a in acilar if a["aci"] in ("Kare", "Karşıt")]
         uyumlu = [a for a in acilar if a["aci"] in ("Üçgen", "Sekstil")]
 
-        if ay_fazi in ("Dolunay", "Yeniay") or len(gerilimli) >= 2 or (ay_burcu in SU_BURCLARI and acilar):
-            oneri = "Beş Kart Derin Analiz için çok güçlü bir gün!"
-            neden = (
-                f"Ay {ay_burcu} burcunda ({ay_fazi}). "
-                "Bilinçaltı ve sezgi akışı yüksek; yüzeydeki sorudan çok arka plandaki dinamikleri görmek kazandırır."
-            )
-        elif "Merkür" in retrolar or (len(gerilimli) == 1 and not uyumlu):
+        if "Merkür" in retrolar or (len(gerilimli) >= 1 and not uyumlu and ay_element != "Su"):
             oneri = "Tek Kart (Günün Mesajı) çekmek için en uygun gün!"
             neden = (
-                "Gökyüzünde zihinsel yoğunluk veya retro/kare gerilimi var. "
-                "Çok kartla kafayı karıştırmak yerine tek bir net odak mesajı almak daha berrak sonuç verir."
+                f"Ay {ay_burcu} burcunda ({ay_element} elementi, {ay_fazi}). "
+                "Gökyüzünde retro veya gerilimli açı var; çok kart yerine tek bir net odak mesajı daha berrak olur."
+            )
+        elif ay_fazi in ("Dolunay", "Yeniay") or ay_element == "Su":
+            oneri = "Beş Kart Derin Analiz için çok güçlü bir gün!"
+            neden = (
+                f"Ay {ay_burcu} burcunda ({ay_element} elementi, {ay_fazi}). "
+                "Sezgi ve bilinçaltı akışı yüksek; yüzeydeki sorudan çok arka plandaki dinamikleri görmek kazandırır."
+            )
+        elif ay_element == "Hava":
+            oneri = "Üç Kart (Zihin – Kalp – Eylem) açılımı için ideal gün!"
+            neden = (
+                f"Ay {ay_burcu} burcunda ({ay_element} elementi, {ay_fazi}). "
+                "Zihinsel berraklık ve iletişim temaları ön planda; ikilemde kaldığın kararları masaya yatırmak için uygun."
+            )
+        elif ay_element == "Ateş":
+            oneri = "Üç Kart Zaman Akışı açılımı için dinamik bir gün!"
+            neden = (
+                f"Ay {ay_burcu} burcunda ({ay_element} elementi, {ay_fazi}). "
+                "İvme ve hareket enerjisi yüksek; sürecin nasıl hızlanacağını ve sonraki adımı görmek için elverişli."
             )
         else:
-            oneri = "Üç Kart Zaman Akışı açılımı için dengeli bir gün!"
+            oneri = "Tek Kart (Günün Mesajı) ile somut odaklanma günü!"
             neden = (
-                f"Ay {ay_burcu} burcunda ({ay_fazi}) ve gökyüzü akışı dengeli. "
-                "Geçmiş-şimdi-yakın gelecek bağlantısını sakin bir gözle okumaya elverişli."
+                f"Ay {ay_burcu} burcunda ({ay_element} elementi, {ay_fazi}). "
+                "Toprak enerjisi sakin ve gerçekçi; bugün dağılmadan tek bir net rehberlikle ilerlemek iyi gelir."
             )
 
-        return {"gokyuzu": gok, "acilar": acilar[:4], "oneri": oneri, "neden": neden}
+        return {"gokyuzu": gok, "ay_element": ay_element, "acilar": acilar[:4], "oneri": oneri, "neden": neden}
