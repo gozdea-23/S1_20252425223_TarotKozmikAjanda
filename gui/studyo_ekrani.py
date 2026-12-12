@@ -289,3 +289,20 @@ class StudyoEkrani(QWidget):
         self.karistir_btn.setText("✦  Desteyi Karıştır")
         self.tuval.sifirla()
         self._masayi_yenile()
+
+    def secenekleri_yenile(self):
+        self.desteler = self.vt.tarot.desteleri_getir()
+        self.sablonlar = self.vt.tarot.sablonlari_getir()
+
+        self.deste_combo.blockSignals(True)
+        self.deste_combo.clear()
+        for d in self.desteler:
+            self.deste_combo.addItem(d["ad"], d["deste_id"])
+        self.deste_combo.blockSignals(False)
+
+        self.sablon_combo.blockSignals(True)
+        self.sablon_combo.clear()
+        for s in self.sablonlar:
+            self.sablon_combo.addItem(s["ad"], s["pozisyonlar"])
+        self.sablon_combo.blockSignals(False)
+        self._limit_senkronize_et()
