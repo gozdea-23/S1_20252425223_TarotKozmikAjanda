@@ -12,6 +12,11 @@ from PySide6.QtWidgets import (
     QVBoxLayout,
     QWidget,
 )
+from backend.astroloji_motoru import AstrolojiMotoru
+from backend.kozmik_gunluk import KozmikGunluk
+from backend.tarot_acilimi import TarotAcilimi
+from backend.tarot_karti import TarotKarti
+from backend.yorum_motoru import YorumMotoru
 from gui.deste_tuvali import DesteTuvali
 from gui.kart_gorunumu import KartGorunumu
 from gui.studyo_paneller import FizikselSeciciPanel, KayitYorumPaneli
@@ -156,7 +161,9 @@ class StudyoEkrani(QWidget):
         doldu = ana >= hedef
         self.tuval.secim_durumu_ayarla(not doldu)
         if doldu:
-            self.durum_lbl.setText(f"✦ {ana}/{hedef} ana kart tamamlandı! Jumper/Açıklayıcı ekleyebilir veya kaydedebilirsin.")
+            self.durum_lbl.setText(
+                f"✦ {ana}/{hedef} ana kart tamamlandı! Jumper/Açıklayıcı ekleyebilir veya kaydedebilirsin."
+            )
         elif self.tuval.mod == "yelpaze":
             self.durum_lbl.setText(f"✦ Kart seçimi ({ana}/{hedef}) — Masadan {hedef - ana} kart daha seçebilirsin")
 
@@ -187,7 +194,8 @@ class StudyoEkrani(QWidget):
     def _yelpazeden_kart_ekle(self):
         poz, rol = self._siradaki_pozisyon()
         if not poz:
-            return self._limit_senkronize_et()
+            self._limit_senkronize_et()
+            return
         sonuc = self._rastgele_kart_al()
         if sonuc:
             kart, ters = sonuc
@@ -214,7 +222,9 @@ class StudyoEkrani(QWidget):
         else:
             poz = ozel_poz or f"{rol} Kart"
 
-        self.secilen_kartlar.append({"kart": veri["kart"], "pozisyon": poz, "ters_mi": veri["ters_mi"], "kart_rolu": rol})
+        self.secilen_kartlar.append(
+            {"kart": veri["kart"], "pozisyon": poz, "ters_mi": veri["ters_mi"], "kart_rolu": rol}
+        )
         self.fiziksel_panel.pozisyonu_temizle()
         self.kayit_paneli.bildirim_goster("")
         self._masayi_yenile()
@@ -222,8 +232,10 @@ class StudyoEkrani(QWidget):
     def _masayi_yenile(self):
         while self.masa_duzen.count():
             item = self.masa_duzen.takeAt(0)
-            if item.widget():
-                item.widget().deleteLater()
+            if item is not None:
+                widget = item.widget()
+                if widget is not None:
+                    widget.deleteLater()
 
         if not self.secilen_kartlar:
             bos = QLabel("✦  Seçtiğin tarot kartları burada açılacak.")
@@ -245,38 +257,73 @@ class StudyoEkrani(QWidget):
 
     def _akis_yorumu_uret(self):
         if not self.secilen_kartlar:
-            return self.kayit_paneli.bildirim_goster("Önce masaya kart eklemelisin.")
-        sayilar = " → ".join(str(k["kart"]["sayi"]) for k in self.secilen_kartlar)
-        elem = {}
+            self.kayit_paneli.bildirim_goster("Önce masaya kart eklemelisin.")
+            return
+
+        veri = self.kayit_paneli.verileri_al()
+        bugun = date.today().isoformat()
+        baslik = veri["baslik"] or f"{self.sablon_combo.currentText()} ({bugun})"
+
+        acilim = TarotAcilimi(
+            kayit_id=None,
+            tarih=bugun,
+            baslik=baslik,
+            konu_etiketi=veri["etiket"],
+            acilim_turu=self.sablon_combo.currentText(),
+            soru=veri["soru"],
+        )
         for k in self.secilen_kartlar:
-            elem[k["kart"]["element"]] = elem.get(k["kart"]["element"], 0) + 1
-        baskin = max(elem, key=elem.get)
-        satirlar = [f"✦ Numeroloji Akışı: {sayilar}  |  Baskın Element: {baskin}", ""]
-        for k in self.secilen_kartlar:
-            kart = k["kart"]
-            yon = "Ters" if k["ters_mi"] else "Düz"
-            anlam = kart["ters_anlam"] if k["ters_mi"] else kart["duz_anlam"]
-            satirlar.append(f"• {k['pozisyon']} ({kart['ad']} - {yon}): {anlam}")
-        self.kayit_paneli.yorum_yaz("\n".join(satirlar))
-        self.kayit_paneli.bildirim_goster("✦ Akış yorumu hazır.")
+            kart_nesne = TarotKarti.sozlukten_olustur(k["kart"])
+            acilim.kart_ekle(kart_nesne, k["pozisyon"], k["ters_mi"], k["kart_rolu"])
+
+        natal = None
+        p = self.vt.kozmik.profil_getir()
+        if p and p.get("dogum_tarihi"):
+            try:
+                natal = AstrolojiMotoru.harita_hesapla(
+                    p["dogum_tarihi"], p.get("dogum_saati") or "12:00", p.get("dogum_yeri") or "Ankara"
+                )
+            except ValueError:
+                natal = None
+
+        ajanda_satir = (
+            self.vt.kozmik.ajanda_getir_tarih(bugun)
+            if hasattr(self.vt.kozmik, "ajanda_getir_tarih")
+            else next((a for a in self.vt.kozmik.ajandalari_getir() if a["tarih"] == bugun), None)
+        )
+        gunluk = KozmikGunluk.sozlukten_olustur(ajanda_satir) if ajanda_satir else None
+
+        sentez = YorumMotoru.sentez_olustur(acilim, natal_harita=natal, kozmik_gunluk=gunluk)
+        self.kayit_paneli.yorum_yaz(sentez)
+        self.kayit_paneli.bildirim_goster("✦ 6 katmanlı kozmik sentez yorumu oluşturuldu.")
 
     def _acilimi_kaydet(self):
         if not self.secilen_kartlar:
-            return self.kayit_paneli.bildirim_goster("Kaydetmek için en az bir kart seçmelisin.")
+            self.kayit_paneli.bildirim_goster("Kaydetmek için en az bir kart seçmelisin.")
+            return
+
         veri = self.kayit_paneli.verileri_al()
         bugun = date.today().isoformat()
         baslik = veri["baslik"] or f"{self.sablon_combo.currentText()} ({bugun})"
         kart_kayitlari = [
             {
-                "kart_id": k["kart"]["kart_id"], "sira": i + 1, "pozisyon": k["pozisyon"],
-                "ters_mi": 1 if k["ters_mi"] else 0, "kart_rolu": k["kart_rolu"],
+                "kart_id": k["kart"]["kart_id"],
+                "sira": i + 1,
+                "pozisyon": k["pozisyon"],
+                "ters_mi": 1 if k["ters_mi"] else 0,
+                "kart_rolu": k["kart_rolu"],
             }
             for i, k in enumerate(self.secilen_kartlar)
         ]
         self.vt.acilim.ekle(
-            tarih=bugun, baslik=baslik, konu_etiketi=veri["etiket"],
-            acilim_turu=self.sablon_combo.currentText(), deste_id=self.deste_combo.currentData(),
-            soru=veri["soru"], genel_yorum=veri["yorum"], durum="Beklemede",
+            tarih=bugun,
+            baslik=baslik,
+            konu_etiketi=veri["etiket"],
+            acilim_turu=self.sablon_combo.currentText(),
+            deste_id=self.deste_combo.currentData(),
+            soru=veri["soru"],
+            genel_yorum=veri["yorum"],
+            durum="Beklemede",
             kart_kayitlari=kart_kayitlari,
         )
         self._masayi_temizle()
@@ -291,6 +338,7 @@ class StudyoEkrani(QWidget):
         self._masayi_yenile()
 
     def secenekleri_yenile(self):
+        """Yeni eklenen/silinen deste ve şablonları stüdyo kutularına anında yansıtır."""
         self.desteler = self.vt.tarot.desteleri_getir()
         self.sablonlar = self.vt.tarot.sablonlari_getir()
 
