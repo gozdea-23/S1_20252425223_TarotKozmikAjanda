@@ -29,3 +29,9 @@ Proje üç bağımsız katman olarak tasarlanmıştır:
 │   └── sehirler.py          # 81 il enlem/boylam sözlüğü
 ├── veritabani/              # SQLite bağlantı ve Repository sınıfları
 └── gui/                     # PySide6 (Qt 6) arayüz bileşenleri ve dinamik QSS temaları
+## Yapay Zeka Kullanım Beyanı
+
+Bu projenin geliştirilme sürecinde yapay zekâ araçlarından aşağıdaki başlıklarda destek alınmıştır:
+
+* **Arayüz (GUI) & Görsel Tasarım:** PySide6 bileşen yerleşimleri, çoklu tema desteği sağlayan QSS stil şablonları, canlı Ay fazı illüstrasyonu (`KozmikTuval`) ve deste karıştırma animasyonu (`DesteTuvali`) tasarımında destek alınmıştır.
+* **Astronomi Hesaplamaları:** Harici kütüphane kullanmadan doğum haritası ve transit hesaplayabilmek amacıyla Jean Meeus ve Paul Schlyter'ın standart J2000 yörünge denklemlerinin saf Python (`math`) koduna uyarlanmasında ve 81 il koordinat listesinin hazırlanmasında destek alınmıştır.

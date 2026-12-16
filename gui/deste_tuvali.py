@@ -21,6 +21,7 @@ class DesteTuvali(QWidget):
         self.gecen_sn = 0.0
         self.kalan_kartlar = list(range(13))
         self.hover_idx = None
+        self.secim_acik = True
 
         rng = random.Random(7)
         self.yildizlar = [
@@ -44,6 +45,7 @@ class DesteTuvali(QWidget):
         self.mod = "yelpaze"
         self.kalan_kartlar = list(range(13))
         self.hover_idx = None
+        self.secim_acik = True
         self.durum_degisti.emit("✦ Deste açıldı — içine sinen kartlara tıkla")
         self.update()
 
@@ -52,8 +54,16 @@ class DesteTuvali(QWidget):
         self.mod = "beklemede"
         self.kalan_kartlar = list(range(13))
         self.hover_idx = None
+        self.secim_acik = True
         self.durum_degisti.emit("✦ Başlamak için desteyi karıştır")
         self.update()
+
+    def secim_durumu_ayarla(self, acik):
+        self.secim_acik = acik
+        if not acik:
+            self.hover_idx = None
+            self.setCursor(Qt.CursorShape.ArrowCursor)
+            self.update()
 
     def _adim(self):
         self.t += 0.14
@@ -146,7 +156,7 @@ class DesteTuvali(QWidget):
                 self._kart_sirti_ciz(p, rect, vurgulu=(self.hover_idx == i))
 
     def mouseMoveEvent(self, event):
-        if self.mod != "yelpaze":
+        if self.mod != "yelpaze" or not self.secim_acik:
             self.setCursor(Qt.CursorShape.ArrowCursor)
             return
         pos = event.position()
@@ -168,7 +178,7 @@ class DesteTuvali(QWidget):
             self.update()
 
     def mousePressEvent(self, event):
-        if self.mod == "yelpaze" and self.hover_idx is not None:
+        if self.mod == "yelpaze" and self.secim_acik and self.hover_idx is not None:
             self.kalan_kartlar.pop(self.hover_idx)
             self.hover_idx = None
             if not self.kalan_kartlar:
