@@ -34,4 +34,6 @@ Proje üç bağımsız katman olarak tasarlanmıştır:
 Bu projenin geliştirilme sürecinde yapay zekâ araçlarından aşağıdaki başlıklarda destek alınmıştır:
 
 * **Arayüz (GUI) & Görsel Tasarım:** PySide6 bileşen yerleşimleri, çoklu tema desteği sağlayan QSS stil şablonları, canlı Ay fazı illüstrasyonu (`KozmikTuval`) ve deste karıştırma animasyonu (`DesteTuvali`) tasarımında destek alınmıştır.
-* **Astronomi Hesaplamaları:** Harici kütüphane kullanmadan doğum haritası ve transit hesaplayabilmek amacıyla Jean Meeus ve Paul Schlyter'ın standart J2000 yörünge denklemlerinin saf Python (`math`) koduna uyarlanmasında ve 81 il koordinat listesinin hazırlanmasında destek alınmıştır.
+* **Astronomi Hesaplamaları:** Harici kütüphane kullanmadan doğum haritası ve transit hesaplayabilmek amacıyla Jean Meeus ve Paul Schlyter'ın standart J2000 yörünge denklemlerinin saf Python (`math`) koduna uyarlanmasında ve 81 il koordinat listesinin hazırlanmasında destek alınmıştır. 
+
+## Github repo link: https://github.com/gozdea-23/S1_20252425223_TarotKozmikAjanda
