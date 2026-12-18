@@ -336,9 +336,6 @@ INSERT OR IGNORE INTO kartlar VALUES
  'Somut başarı, güvenilir liderlik, kaynak yönetimi ve kalıcı bolluk. Disiplinli çabaların meyve verdiği, sağlam ve saygın bir zirve noktası.',
  'Aşırı maddeci bakış, esnekliğini kaybetme veya risk almaktan tamamen kaçınma. Kurduğun güvenceyi paylaşım ve esneklikle zenginleştir.');
 
--- =========================================================
--- 3. VARSAYILAN DESTELER VE AÇILIM ŞABLONLARI
--- =========================================================
 
 INSERT OR IGNORE INTO desteler (ad, tur, ters_kart_aktif, aciklama) VALUES
 ('Klasik Rider-Waite (Dijital)', 'Dijital', 1, 'Uygulamanın 78 kartlık standart dijital destesi.'),
@@ -362,9 +359,6 @@ INSERT OR IGNORE INTO astroloji_takvimi (olay_id, tarih, baslik, tur, burc, geze
 (8, '2027-02-02', 'Aslan Dolunayı', 'Ay Fazı', 'Aslan', 'Ay', 'Yaratıcılık, görünürlük, kalp meseleleri ve özgüven alanında zirve enerjisi.'),
 (9, '2027-02-17', 'Kova Halkalı Güneş Tutulması', 'Tutulma', 'Kova', 'Güneş', 'Bireysel yön, topluluklar ve uzun vadeli hedeflerde büyük dönüşüm eşiği.');
 
--- =========================================================
--- 5. ÖRNEK KAYITLAR (TEST VE DEMO İÇİN)
--- =========================================================
 
 INSERT OR IGNORE INTO kozmik_ajanda (ajanda_id, tarih, ay_burcu, ay_fazi, gokyuzu_olayi, niyet, gunluk_not) VALUES
 (1, '2026-12-01', 'Terazi', 'Son Dördün', 'İkizler Dolunayı yaklaşıyor', 'Dengeyi ve zihinsel netliği korumak', 'Ders ve proje planlarımı sadeleştirdim, içim daha rahat.'),
@@ -378,3 +372,52 @@ INSERT OR IGNORE INTO acilim_kartlari (id, acilim_id, kart_id, sira, pozisyon, t
 (1, 1, 6, 1, 'Geçmiş / Kök', 0, 'Ana Kart'),
 (2, 1, 9, 2, 'Şimdi / Merkez', 0, 'Ana Kart'),
 (3, 1, 37, 3, 'Yakın Gelecek / Sonuç', 0, 'Ana Kart');
+
+
+-- UYGULAMANIN KULLANDIGI TEMEL SQL SORGULARI (CRUD, LEFT JOIN, ORDER BY)
+
+/*
+
+-- 1. SELECT + ORDER BY: 78 tarot kartini kart numarasina gore listeleme (Kart Kutuphanesi)
+SELECT kart_id, ad, arkana_turu, seri, element, sayi, duz_anlam, ters_anlam
+FROM tarot_kartlari
+ORDER BY kart_id ASC;
+
+-- 2. SELECT + LEFT JOIN + ORDER BY: Gecmis acilimlari deste adiyla birlikte tarihe gore getirme
+SELECT a.acilim_id, a.tarih, a.baslik, a.konu_etiketi, a.acilim_turu,
+       a.soru, a.genel_yorum, a.durum, d.ad AS deste_adi
+FROM acilimlar a
+LEFT JOIN desteler d ON a.deste_id = d.deste_id
+ORDER BY a.tarih DESC, a.acilim_id DESC;
+
+-- 3. SELECT + LEFT JOIN + ORDER BY: Secili acilima ait kartlari sira numarasina gore cekme
+SELECT ak.sira, ak.pozisyon, ak.ters_mi, ak.kart_rolu,
+       k.kart_id, k.ad, k.arkana_turu, k.element, k.duz_anlam, k.ters_anlam
+FROM acilim_kartlari ak
+LEFT JOIN tarot_kartlari k ON ak.kart_id = k.kart_id
+WHERE ak.acilim_id = ?
+ORDER BY ak.sira ASC;
+
+-- 4. INSERT INTO: Yeni tarot acilimi ve kozmik ajanda kaydi ekleme
+INSERT INTO acilimlar (tarih, baslik, konu_etiketi, acilim_turu, deste_id, soru, genel_yorum, durum)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?);
+
+INSERT INTO kozmik_ajanda (tarih, ay_burcu, ay_fazi, gokyuzu_olayi, niyet, gunluk_not)
+VALUES (?, ?, ?, ?, ?, ?);
+
+-- 5. UPDATE: Gecmis acilimin durumunu veya kozmik ajanda kaydini guncelleme
+UPDATE acilimlar
+SET durum = ?
+WHERE acilim_id = ?;
+
+UPDATE kozmik_ajanda
+SET tarih = ?, ay_burcu = ?, ay_fazi = ?, gokyuzu_olayi = ?, niyet = ?, gunluk_not = ?
+WHERE ajanda_id = ?;
+
+-- 6. DELETE FROM: Secili acilim, ajanda kaydi veya ozel deste silme
+DELETE FROM kozmik_ajanda
+WHERE ajanda_id = ?;
+
+DELETE FROM desteler
+WHERE deste_id = ?;
+

@@ -210,6 +210,9 @@ class StudyoEkrani(QWidget):
             self._masayi_yenile()
 
     def _fiziksel_kart_ekle(self, veri):
+        if any(k["kart"]["kart_id"] == veri["kart"]["kart_id"] for k in self.secilen_kartlar):
+            self.kayit_paneli.bildirim_goster("Bu kart masada zaten mevcut.")
+            return
         rol, ozel_poz = veri["rol"], veri["ozel_poz"]
         if rol == "Ana Kart":
             oto_poz, _ = self._siradaki_pozisyon()
